@@ -361,7 +361,7 @@ class PlayerWindow(QMainWindow):
         self.batch_output_label.setText(str(self.batch_output_root))
         self.batch_output_button = QPushButton("更换批量输出目录…")
         self.batch_output_button.clicked.connect(lambda: self.choose_output(batch=True))
-        self.extraction_button = QPushButton("开始批量抽帧")
+        self.extraction_button = QPushButton("开始批量抽帧 [K]")
         self.extraction_button.clicked.connect(self.toggle_extraction)
         self.extraction_progress = QProgressBar()
         self.extraction_progress.setFormat("%v / %m 张")
@@ -421,6 +421,7 @@ class PlayerWindow(QMainWindow):
         recording_shortcuts = {
             "E": self.show_overlay.click,
             "F": self.inference_button.click,
+            "K": self.extraction_button.click,
             "W": lambda: self.navigate_recording(-1),
             "S": lambda: self.navigate_recording(1),
             "Shift+W": lambda: self.navigate_recording(-1, by_folder=True),
@@ -773,7 +774,7 @@ class PlayerWindow(QMainWindow):
         idle = not running and not self.close_after_jobs
         for widget in (self.extraction_interval, self.custom_interval, self.batch_output_button):
             widget.setEnabled(idle)
-        self.extraction_button.setText("停止抽帧" if running else "开始批量抽帧")
+        self.extraction_button.setText("停止抽帧 [K]" if running else "开始批量抽帧 [K]")
         enabled = not self.extraction_stopping if running else self.frame_index is not None
         self.extraction_button.setEnabled(enabled and not self.close_after_jobs)
 
