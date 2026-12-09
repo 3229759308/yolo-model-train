@@ -6,16 +6,16 @@
 
 ## 启动
 
-在仓库根目录执行：
+在开发容器的任意目录运行 `armor-labeler`。从仓库根目录启动并指定图片目录时，可使用相对路径。
 
 ```bash
-bash tools/armor_labeler/start.sh --images data/raw_image
+armor-labeler --images data/raw_image
 ```
 
 不传 `--images` 时可在窗口内打开目录。`model_config.json` 中的 `model_path` 默认为 `../../models/teacher/Infantry-v8n-fp16-20260726-D1.8w-B16.onnx`，相对配置文件所在目录解析。也可指定标签目录及另一份自定义 ONNX：
 
 ```bash
-bash tools/armor_labeler/start.sh \
+armor-labeler \
   --images data/raw_image \
   --labels <标签目录> \
   --model results/<实验名>/best.onnx

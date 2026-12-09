@@ -128,10 +128,12 @@ RMCS 录制的 `record.raw` 与 `record.csv` 用下面的命令导出 PNG，默�
 python tools/extract-raw-images <录制目录>
 ```
 
+要播放 `data/video/` 下的 RAW 录像、逐帧抽图或做整段识别，可在容器任意目录运行 `video-player`。[播放器说明](tools/video_player/README.md)
+
 ### 2. 标注与导出
 
 ```bash
-bash tools/armor_labeler/start.sh --images data/raw_image
+armor-labeler --images data/raw_image
 ```
 
 标签默认保存在 `data/raw_image_labels/`。工具默认用 `models/teacher/` 中的教师模型在 GPU 上预标注；用 `--model` 换成本项目导出的 ONNX 时，需在窗口右侧把预处理切换为 letterbox。

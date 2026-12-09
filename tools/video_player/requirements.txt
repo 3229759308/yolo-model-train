@@ -1,0 +1,6 @@
+PySide6-Essentials>=6.6,<7
+numpy>=1.26,<3
+opencv-python-headless>=4.8,<6
+
+# Offline recognition requires ONNX Runtime. Use the container's existing
+# onnxruntime-gpu, or install onnxruntime in a separate CPU-only environment.

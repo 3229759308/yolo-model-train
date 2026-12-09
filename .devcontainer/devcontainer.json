@@ -16,7 +16,9 @@
       "settings": {
         "remote.autoForwardPorts": false,
         "terminal.integrated.defaultProfile.linux": "zsh",
-        "python.defaultInterpreterPath": "/usr/bin/python3"
+        "python.defaultInterpreterPath": "/usr/bin/python3",
+        "python.terminal.activateEnvironment": false,
+        "python-envs.terminal.autoActivationType": "off"
       },
       "extensions": [
         "ms-python.python",

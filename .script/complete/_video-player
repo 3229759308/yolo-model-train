@@ -1,0 +1,7 @@
+#compdef video-player
+
+_arguments -S \
+    '(- *)'{-h,--help}'[显示帮助]' \
+    '--videos=[选择录像目录或录像文件]:录像路径:_path_files -/ -g "record.(csv|raw)(-.)"' \
+    '--output=[设置抽帧输出根目录]:输出目录:_path_files -/' \
+    '--model=[选择兼容的 ONNX 识别模型]:模型路径:_path_files -/ -g "*.onnx(-.)"'
