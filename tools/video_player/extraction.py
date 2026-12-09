@@ -23,11 +23,6 @@ class ExtractionWorker(QThread):
         self.source_root = source_root
         self.output_root = output_root
         self.written = 0
-        self.existing = 0
-
-    @property
-    def processed(self):
-        return self.written + self.existing
 
     def run(self):
         failure = None
@@ -41,23 +36,20 @@ class ExtractionWorker(QThread):
                         break
                     frame_index = index
                     image = recording.read_frame(index)
-                    _, created = save_frame(recording, index, image, self.source_root, self.output_root)
-                    if created:
-                        self.written += 1
-                    else:
-                        self.existing += 1
+                    save_frame(recording, index, image, self.source_root, self.output_root, overwrite=True)
+                    self.written += 1
 
                     now = monotonic()
                     if now - last_emit >= 0.1:
                         last_emit = now
-                        last_processed = self.processed
+                        last_processed = self.written
                         self.progress.emit(last_processed, self.total)
         except Exception as error:
             failure = str(error) or type(error).__name__
             if frame_index is not None:
                 failure = f"第 {frame_index + 1} 帧 · {failure}"
 
-        if self.processed != last_processed:
-            self.progress.emit(self.processed, self.total)
+        if self.written != last_processed:
+            self.progress.emit(self.written, self.total)
         if failure is not None:
             self.failed.emit(failure)

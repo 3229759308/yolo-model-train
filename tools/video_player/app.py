@@ -82,6 +82,8 @@ class VideoCanvas(QWidget):
     def __init__(self):
         super().__init__()
         self.frame = None
+        self.preview_frame = None
+        self.preview_gain = 1.0
         self.image = QImage()
         self.detections = ()
         self.zoom = 1.0
@@ -93,16 +95,29 @@ class VideoCanvas(QWidget):
 
     def set_frame(self, frame):
         if frame is None:
-            self.image = QImage()
             self.view_center = QPointF(0.5, 0.5)
             self.stop_dragging()
             if self.zoom != 1.0:
                 self.zoom = 1.0
                 self.zoom_changed.emit(self.zoom)
+        self.frame = frame
+        self.refresh_preview()
+
+    def set_exposure(self, stops):
+        self.preview_gain = 2.0 ** stops
+        self.refresh_preview()
+
+    def refresh_preview(self):
+        frame = self.frame
+        if frame is None:
+            self.image = QImage()
         else:
+            if self.preview_gain != 1.0:
+                frame = cv2.convertScaleAbs(frame, alpha=self.preview_gain)
             height, width = frame.shape[:2]
             self.image = QImage(frame.data, width, height, frame.strides[0], QImage.Format.Format_BGR888)
-        self.frame = frame
+        # Keep the buffer referenced by QImage alive until the next preview replaces it.
+        self.preview_frame = frame
         self.update()
 
     def set_detections(self, detections):
@@ -310,12 +325,29 @@ class PlayerWindow(QMainWindow):
         controls.addStretch()
         controls.addWidget(self.time_label)
         controls.addWidget(zoom_label)
+
+        self.exposure_slider = QSlider(Qt.Orientation.Horizontal)
+        self.exposure_slider.setAccessibleName("离线曝光")
+        self.exposure_slider.setToolTip("调整预览亮度，0.0 EV 为原画面")
+        self.exposure_slider.setRange(0, 50)
+        self.exposure_slider.setPageStep(10)
+        self.exposure_slider.setValue(0)
+        self.exposure_slider.valueChanged.connect(self.change_exposure)
+        self.exposure_value = QLabel("0.0 EV")
+        self.exposure_value.setMinimumWidth(self.exposure_value.fontMetrics().horizontalAdvance("5.0 EV"))
+        self.exposure_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        exposure_row = QHBoxLayout()
+        exposure_row.addWidget(QLabel("离线曝光"))
+        exposure_row.addWidget(self.exposure_slider, 1)
+        exposure_row.addWidget(self.exposure_value)
+
         center = QWidget()
         center_layout = QVBoxLayout(center)
         center_layout.setContentsMargins(0, 0, 0, 8)
         center_layout.addWidget(self.canvas, 1)
         center_layout.addWidget(self.timeline)
         center_layout.addLayout(controls)
+        center_layout.addLayout(exposure_row)
 
         self.clip_name = detail_label()
         self.clip_info = detail_label()
@@ -586,6 +618,7 @@ class PlayerWindow(QMainWindow):
         self.timeline.setEnabled(can_play)
         self.frame_number.setEnabled(can_play)
         self.export_button.setEnabled(available)
+        self.exposure_slider.setEnabled(available)
         if available:
             self.time_label.setText(f"{display_time(recording.times[index])} / {display_time(recording.times[-1])}")
         else:
@@ -651,6 +684,11 @@ class PlayerWindow(QMainWindow):
             self.playback_position += (now - self.playback_start) * self.playback_speed
             self.playback_start = now
         self.playback_speed = self.speed.currentData()
+
+    def change_exposure(self, value):
+        stops = value / 10
+        self.exposure_value.setText(f"{stops:.1f} EV")
+        self.canvas.set_exposure(stops)
 
     def advance_playback(self):
         elapsed = self.playback_position + (monotonic() - self.playback_start) * self.playback_speed
@@ -827,10 +865,10 @@ class PlayerWindow(QMainWindow):
         if self.extraction_error is not None:
             status = "抽帧失败"
         else:
-            status = "抽帧完成" if worker.processed == worker.total else "已停止抽帧"
-        counts = f"新增 {worker.written:,} 张 · 已有 {worker.existing:,} 张"
+            status = "抽帧完成" if worker.written == worker.total else "已停止抽帧"
+        counts = f"已保存 {worker.written:,} 张"
         self.extraction_status.setText(f"{status} · {worker.folder.name}\n{counts}")
-        self.extraction_progress.setValue(worker.processed)
+        self.extraction_progress.setValue(worker.written)
         detail = self.extraction_error or worker.output_root
         self.statusBar().showMessage(f"{status} · {counts} · {detail}")
         self.extraction_worker = None

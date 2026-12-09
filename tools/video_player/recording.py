@@ -144,17 +144,21 @@ def save_frame(
     frame: np.ndarray,
     source_root: Path,
     output_root: Path,
+    *,
+    overwrite: bool = False,
 ) -> tuple[Path, bool]:
+    """Return the destination and whether a complete PNG was written."""
     relative = recording.folder.relative_to(source_root.expanduser().resolve())
     folder = output_root.expanduser().resolve() / (relative if relative.parts else recording.folder.name)
     path = folder / f"{recording.folder.name}_f{index:07d}.png"
-    try:
-        existing = path.stat()
-    except FileNotFoundError:
-        pass
-    else:
-        if stat.S_ISREG(existing.st_mode) and existing.st_size > 0:
-            return path, False
+    if not overwrite:
+        try:
+            existing = path.stat()
+        except FileNotFoundError:
+            pass
+        else:
+            if stat.S_ISREG(existing.st_mode) and existing.st_size > 0:
+                return path, False
     folder.mkdir(parents=True, exist_ok=True)
     try:
         ok, encoded = cv2.imencode(".png", frame)
@@ -163,15 +167,22 @@ def save_frame(
     if not ok:
         raise ValueError(f"第 {index} 帧的 PNG 编码失败")
 
-    # Publish only a complete image and keep earlier extractions on repeated J presses.
-    with tempfile.NamedTemporaryFile(dir=folder, suffix=".tmp") as stream:
-        stream.write(encoded.tobytes())
-        stream.flush()
-        os.fchmod(stream.fileno(), 0o644)
-        try:
-            os.link(stream.name, path)
-        except FileExistsError:
-            if not path.is_file() or path.stat().st_size == 0:
-                raise
-            return path, False
+    # Publish the PNG only after the complete temporary file has been written.
+    stream = tempfile.NamedTemporaryFile(dir=folder, suffix=".tmp", delete=False)
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            stream.write(encoded.tobytes())
+            os.fchmod(stream.fileno(), 0o644)
+        if overwrite:
+            temporary.replace(path)
+        else:
+            try:
+                os.link(temporary, path)
+            except FileExistsError:
+                if not path.is_file() or path.stat().st_size == 0:
+                    raise
+                return path, False
+    finally:
+        temporary.unlink(missing_ok=True)
     return path, True

@@ -48,6 +48,7 @@ coverage.xml
 # Local data, model weights, training process files and results
 # Keep YAML dataset definitions in configs/, outside these directories.
 /data/
+/exported dataset/
 /models/
 /runs/
 /results/
